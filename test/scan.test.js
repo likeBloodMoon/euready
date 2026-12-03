@@ -175,11 +175,11 @@ test('every notice in the disclosure template is recognised', () => {
 });
 
 test('file names from the scanned repo cannot inject markup into the Markdown summary', () => {
-  const dir = fixture({
-    'package.json': { name: 'x', private: true, dependencies: { next: '15', '@ai-sdk/react': '2' } },
-    'app/<img src=x onerror=alert(1)>.tsx': "import { useChat } from '@ai-sdk/react';\nuseChat();\n",
-  });
-  const md = toMarkdown(scan(dir));
+  // Built by hand: '<' and '>' are not allowed in file names on Windows, but they are on Linux
+  // and macOS, where a hostile repository could contain one.
+  const report = scan(fixture(nextApp()));
+  report.findings = [{ id: 'AI-DISCLOSE', status: 'fail', severity: 'error', message: 'x', file: 'app/<img src=x onerror=alert(1)>.tsx' }];
+  const md = toMarkdown(report);
   assert.match(md, /&#60;img/);
   assert.doesNotMatch(md, /<img/);
 });
