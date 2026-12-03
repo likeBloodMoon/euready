@@ -14,7 +14,7 @@ npx euready            # scan this repository
 npx euready --a11y     # also audit the built site for WCAG 2.2 AA
 ```
 
-![euready scanning a Next.js chat app: a missing accessibility statement, no AI notice and unmarked generated images](docs/demo.gif)
+![euready scanning a Next.js chat app: a missing accessibility statement, no AI notice and unmarked generated images](docs/demo.png)
 
 The full output for that example is in [examples/](examples/report.txt).
 
