@@ -1,0 +1,12 @@
+{
+  "name": "euready",
+  "version": "0.1.0",
+  "description": "Checks your project against the European Accessibility Act, the Cyber Resilience Act and AI Act Art. 50, then fixes what it can. Readiness checks, not legal advice.",
+  "author": {
+    "name": "likeBloodMoon",
+    "url": "https://github.com/likeBloodMoon"
+  },
+  "homepage": "https://github.com/likeBloodMoon/euready",
+  "license": "MIT",
+  "keywords": ["eu", "compliance", "accessibility", "eaa", "cra", "ai-act", "sbom"]
+}

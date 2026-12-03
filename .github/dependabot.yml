@@ -1,0 +1,17 @@
+# Security updates as soon as an advisory lands, and a weekly batch of version bumps for the
+# dev dependencies and the actions the workflows use. euready has no runtime dependencies.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

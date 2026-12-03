@@ -1,0 +1,48 @@
+name: Release
+
+# Runs when a v* tag is pushed:
+#   npm version 0.1.0 --no-git-tag-version   (already done in package.json)
+#   git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      # Attaching the SBOM to the GitHub release.
+      contents: write
+      # npm trusted publishing and provenance (OIDC). No token is stored anywhere.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Check the tag matches package.json
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      # CycloneDX SBOM of what the package ships (CRA Annex I Part II(1)). euready has no
+      # runtime dependencies, so this is short, but it is the same step it asks of others.
+      - run: npm sbom --sbom-format cyclonedx --omit dev > euready.cdx.json
+
+      - name: Create the GitHub release with the SBOM attached
+        run: gh release create "$GITHUB_REF_NAME" euready.cdx.json --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # npm 11.5.1 or later has trusted publishing and `npm stage`.
+      - run: npm install --global npm@11
+
+      # Staged, not published: the version goes live when a maintainer approves it on
+      # npmjs.com with 2FA, so a compromised workflow can upload but cannot release.
+      - run: npm stage publish

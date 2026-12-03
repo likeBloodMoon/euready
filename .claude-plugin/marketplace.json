@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "euready",
+  "description": "EU readiness checks for web projects: accessibility, cyber resilience and AI transparency.",
+  "owner": {
+    "name": "likeBloodMoon",
+    "url": "https://github.com/likeBloodMoon"
+  },
+  "plugins": [
+    {
+      "name": "euready",
+      "description": "Scans for European Accessibility Act, Cyber Resilience Act and AI Act Art. 50 gaps and fixes them with you.",
+      "source": "./",
+      "category": "security"
+    }
+  ]
+}

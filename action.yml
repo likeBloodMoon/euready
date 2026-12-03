@@ -1,0 +1,86 @@
+name: euready
+description: >-
+  Check a repository against the European Accessibility Act, the Cyber Resilience Act and
+  AI Act Art. 50. Writes a job summary and uploads SARIF to GitHub code scanning.
+  Readiness checks, not legal advice.
+author: likeBloodMoon
+
+branding:
+  icon: check-square
+  color: blue
+
+inputs:
+  path:
+    description: Directory to scan, relative to the workspace.
+    required: false
+    default: '.'
+  fail-on:
+    description: 'Lowest severity that fails the job: error, warning or never.'
+    required: false
+    default: error
+  cra:
+    description: >-
+      auto, product or site. product: the repository is software you ship to users.
+      site: it only runs as a website, which the CRA generally does not cover.
+    required: false
+    default: auto
+  a11y:
+    description: >-
+      Run the WCAG audit through npx when eaa-kit is not a dependency. Build the site in an
+      earlier step; euready never builds it.
+    required: false
+    default: 'false'
+  upload-sarif:
+    description: >-
+      Upload the findings to GitHub code scanning. Needs `security-events: write`, and on a
+      private repository GitHub Advanced Security.
+    required: false
+    default: 'true'
+  sarif-file:
+    description: Where to write the SARIF log.
+    required: false
+    default: euready.sarif
+
+outputs:
+  exit-code:
+    description: 0 when nothing reached fail-on, 1 when something did.
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+
+    - id: scan
+      shell: bash
+      # Inputs go through the environment, never into the script text, so a workflow input
+      # cannot run commands.
+      env:
+        EUREADY_PATH: ${{ inputs.path }}
+        EUREADY_FAIL_ON: ${{ inputs.fail-on }}
+        EUREADY_CRA: ${{ inputs.cra }}
+        EUREADY_A11Y: ${{ inputs.a11y }}
+        EUREADY_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        args=(scan "$EUREADY_PATH" --format sarif --output "$EUREADY_SARIF" --summary "$GITHUB_STEP_SUMMARY" --fail-on "$EUREADY_FAIL_ON" --cra "$EUREADY_CRA")
+        if [ "$EUREADY_A11Y" = "true" ]; then args+=(--a11y); fi
+        set +e
+        node "$GITHUB_ACTION_PATH/bin/euready.js" "${args[@]}"
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ "$code" -ge 2 ]; then exit "$code"; fi
+
+    - if: inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: euready
+
+    - if: steps.scan.outputs.exit-code == '1'
+      shell: bash
+      run: |
+        echo "::error::euready found issues at or above fail-on. See the job summary."
+        exit 1

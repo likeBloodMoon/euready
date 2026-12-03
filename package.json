@@ -1,0 +1,54 @@
+{
+  "name": "euready",
+  "version": "0.1.0",
+  "description": "Checks a web repo against the European Accessibility Act, the Cyber Resilience Act and AI Act Art. 50, from the command line, CI or your coding agent. Readiness checks, not legal advice.",
+  "type": "module",
+  "license": "MIT",
+  "author": "likeBloodMoon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/likeBloodMoon/euready.git"
+  },
+  "homepage": "https://github.com/likeBloodMoon/euready#readme",
+  "bugs": {
+    "url": "https://github.com/likeBloodMoon/euready/issues"
+  },
+  "keywords": [
+    "eu",
+    "compliance",
+    "european-accessibility-act",
+    "eaa",
+    "wcag",
+    "cyber-resilience-act",
+    "cra",
+    "sbom",
+    "ai-act",
+    "article-50",
+    "agent-skill",
+    "claude-code",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "euready": "bin/euready.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit -p jsconfig.json",
+    "start": "node bin/euready.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

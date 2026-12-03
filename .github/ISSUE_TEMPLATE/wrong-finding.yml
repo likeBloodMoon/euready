@@ -1,0 +1,39 @@
+name: Wrong finding
+description: euready reported something that is not there, or missed something that is.
+labels: [wrong-finding]
+body:
+  - type: input
+    id: check
+    attributes:
+      label: Check id
+      description: For example AI-DISCLOSE or CRA-SBOM.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong
+      options:
+        - It reported a problem that is not there (false positive)
+        - It missed a problem that is there (false negative)
+        - It decided the wrong scope (website, distributed software, AI)
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce it
+      description: A public repository, or the smallest set of files that shows it. Paste the files here if they are short.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: euready output
+      description: The output of `npx euready --format json`, or the relevant part of it.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `npx euready --version`.

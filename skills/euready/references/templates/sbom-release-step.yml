@@ -1,0 +1,11 @@
+# Add these steps to the job in .github/workflows/release.yml that runs on a v* tag, after
+# dependencies are installed. The job needs `permissions: contents: write` to attach files to
+# the release.
+
+      # CycloneDX SBOM of the production dependencies (CRA Annex I Part II(1)).
+      - run: npm sbom --sbom-format cyclonedx --omit dev > sbom.cdx.json
+
+      - name: Attach the SBOM to the GitHub release
+        run: gh release upload "$GITHUB_REF_NAME" sbom.cdx.json --clobber || gh release create "$GITHUB_REF_NAME" sbom.cdx.json --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "euready",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/likeBloodMoon/euready",
+          "rules": [
+            {
+              "id": "EAA-WCAG",
+              "shortDescription": {
+                "text": "WCAG 2.2 AA violations in the built site"
+              },
+              "helpUri": "https://eur-lex.europa.eu/eli/dir/2019/882/oj",
+              "help": {
+                "text": "Fix the markup eaa-kit points at. Run `npx eaa-kit audit` for the full report with corrected examples. (Directive (EU) 2019/882, Art. 4 and Annex I; EN 301 549)"
+              },
+              "properties": {
+                "tags": [
+                  "eu-compliance",
+                  "eaa"
+                ]
+              }
+            },
+            {
+              "id": "EAA-STATEMENT",
+              "shortDescription": {
+                "text": "No accessibility statement page found"
+              },
+              "helpUri": "https://eur-lex.europa.eu/eli/dir/2019/882/oj",
+              "help": {
+                "text": "Publish a page that says how the service meets the accessibility requirements. `npx eaa-kit statement` writes one for fifteen countries. (Directive (EU) 2019/882, Art. 13(2) and Annex V)"
+              },
+              "properties": {
+                "tags": [
+                  "eu-compliance",
+                  "eaa"
+                ]
+              }
+            },
+            {
+              "id": "CRA-POLICY",
+              "shortDescription": {
+                "text": "No coordinated vulnerability disclosure policy (SECURITY.md)"
+              },
+              "helpUri": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj",
+              "help": {
+                "text": "Add SECURITY.md saying how to report a vulnerability and what happens next. (Regulation (EU) 2024/2847, Annex I Part II(5))"
+              },
+              "properties": {
+                "tags": [
+                  "eu-compliance",
+                  "cra"
+                ]
+              }
+            },
+            {
+              "id": "CRA-CONTACT",
+              "shortDescription": {
+                "text": "Security policy names no contact for vulnerability reports"
+              },
+              "helpUri": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj",
+              "help": {
+                "text": "Put an email address or a private reporting link (GitHub: /security/advisories/new) in SECURITY.md. (Regulation (EU) 2024/2847, Art. 13(17), Annex I Part II(6), Annex II(2))"
+              },
+              "properties": {
+                "tags": [
+                  "eu-compliance",
+                  "cra"
+                ]
+              }
+            },
+            {
+              "id": "CRA-SUPPORT",
+              "shortDescription": {
+                "text": "No declared support period"
+              },
+              "helpUri": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj",
+              "help": {
+                "text": "Say which versions get security fixes and until when, for example a \"Supported versions\" table with an end date. (Regulation (EU) 2024/2847, Art. 13(8) and Annex II(7))"
+              },
+              "properties": {
+                "tags": [
+                  "eu-compliance",
+                  "cra"
+                ]
+              }
+            },
+            {
+              "id": "CRA-SBOM",
+              "shortDescription": {
+                "text": "No software bill of materials, and none generated in CI"
+              },
+              "helpUri": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj",
+              "help": {
+                "text": "Generate a CycloneDX or SPDX SBOM on release, e.g. `npm sbom --sbom-format cyclonedx` or `npx @cyclonedx/cyclonedx-npm`. (Regulation (EU) 2024/2847, Annex I Part II(1))"
+              },
+              "properties": {
+                "tags": [
+                  "eu-compliance",
+                  "cra"
+                ]
+              }
+            },
+            {
+              "id": "CRA-UPDATES",
+              "shortDescription": {
+                "text": "No automated dependency updates"
+              },
+              "helpUri": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj",
+              "help": {
+                "text": "Add .github/dependabot.yml or a Renovate config so vulnerable dependencies get fixed without waiting for someone to notice. (Regulation (EU) 2024/2847, Annex I Part II(2))"
+              },
+              "properties": {
+                "tags": [
+                  "eu-compliance",
+                  "cra"
+                ]
+              }
+            },
+            {
+              "id": "AI-DISCLOSE",
+              "shortDescription": {
+                "text": "People chat with an AI system but nothing tells them so"
+              },
+              "helpUri": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+              "help": {
+                "text": "Show a clear notice at the start of the conversation, e.g. \"You are chatting with an AI assistant.\" (Regulation (EU) 2024/1689, Art. 50(1))"
+              },
+              "properties": {
+                "tags": [
+                  "eu-compliance",
+                  "ai"
+                ]
+              }
+            },
+            {
+              "id": "AI-MARK",
+              "shortDescription": {
+                "text": "AI-generated media with no machine-readable marking"
+              },
+              "helpUri": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+              "help": {
+                "text": "Embed a C2PA manifest or IPTC DigitalSourceType \"trainedAlgorithmicMedia\" in generated files, and keep it through any resizing. (Regulation (EU) 2024/1689, Art. 50(2))"
+              },
+              "properties": {
+                "tags": [
+                  "eu-compliance",
+                  "ai"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "EAA-STATEMENT",
+          "level": "warning",
+          "message": {
+            "text": "No page or link named like an accessibility statement (accessibility, barrierefreiheit, accessibilite, …)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AI-DISCLOSE",
+          "level": "error",
+          "message": {
+            "text": "Chat with an AI system in app/page.tsx, and no text anywhere tells the user it is an AI. Required unless that is obvious to an ordinary user, which is read narrowly."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/page.tsx"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "AI-MARK",
+          "level": "error",
+          "message": {
+            "text": "Generates media in lib/avatar.ts, and nothing in the project writes C2PA or IPTC marks. Some providers mark their output, but resizing or re-encoding usually strips it."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "lib/avatar.ts"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
