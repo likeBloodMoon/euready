@@ -47,7 +47,7 @@ const DISCLOSURE = new RegExp([
 const SYSTEM_PROMPT = /\b(?:you are|act as|pretend to be|du bist|sie sind|tu es|vous êtes|eres|sei)\s+(?:an?|the|ein\w*|un\w*)\s+(?:[\w-]+,?\s+){0,4}$/i;
 
 const MEDIA_CALL = /\b(?:images\.(?:generate|edit)|experimental_generateImage|generateImage|experimental_generateSpeech|generateSpeech|audio\.speech\.create|textToSpeech\.convert)\b|\/v1\/(?:images\/(?:generations|edits)|audio\/speech|text-to-speech)\b|['"](?:gpt-image-[\w.-]+|dall-e-[23]|imagen-[\w.-]+|tts-1(?:-hd)?|gpt-4o-mini-tts|sora-[\w.-]+|veo-[\w.-]+|black-forest-labs\/[\w.-]+|fal-ai\/[\w./-]+|stability-ai\/[\w.-]+)['"]|api\.(?:stability\.ai|bfl\.(?:ml|ai)|ideogram\.ai)/;
-const MARKING_PACKAGES = ['@contentauth/c2pa-node', '@contentauth/c2pa-web', 'c2pa-node', 'c2pa-wasm', 'sign-ai-media', 'exiftool-vendored'];
+const MARKING_PACKAGES = ['@contentauth/c2pa-node', '@contentauth/c2pa-web', 'c2pa-node', 'sign-ai-media', 'exiftool-vendored'];
 const MARKING_TEXT = /euready:ai-marking|trainedAlgorithmicMedia|digitalsourcetype|\bc2pa\b/i;
 
 /**

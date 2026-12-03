@@ -6,7 +6,8 @@ const SECURITY_MD = /^(?:\.github\/|docs\/)?security\.md$/i;
 const CONTACT = /[\w.+-]+@[\w-]+\.[\w.-]+|https?:\/\/\S+|\/security\/advisories|report a vulnerability/i;
 const SUPPORT = /support(?:ed)?\s+(?:period|versions?|until|ends?)|end[- ]of[- ](?:life|support)|\bEOL\b|security (?:updates|fixes) (?:until|through|for)/i;
 const SBOM_FILE = /(?:^|\/)(?:sbom[\w.-]*|bom|[\w.-]+\.cdx|[\w.-]+\.spdx)\.(?:json|xml|spdx)$/i;
-const SBOM_CI = /cyclonedx|\bsyft\b|spdx|sbom-action|npm sbom|\bsbom\b/i;
+// SPDX alone is not enough: SPDX-License-Identifier headers are license tags, not an SBOM.
+const SBOM_CI = /cyclonedx|\bsyft\b|sbom-action|npm sbom|\bsbom\b|spdx[-.](?:json|tag|sbom)|format[=: ]+spdx/i;
 const UPDATES = /^(?:\.github\/dependabot\.ya?ml|renovate\.json5?|\.renovaterc(?:\.json5?)?|\.github\/renovate\.json5?)$/;
 
 /**

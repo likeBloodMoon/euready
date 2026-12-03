@@ -270,3 +270,54 @@ test('the text report word-wraps to 100 columns when written to a file or pipe',
   const tooLong = out.split('\n').filter((l) => l.length > 100 && !l.startsWith('Badge:'));
   assert.deepEqual(tooLong, []);
 });
+
+// Regressions found testing the published repository (December 2026).
+
+test('a package.json with a byte-order mark is read normally', () => {
+  const report = scan(fixture({ 'package.json': '﻿{"name":"shop","private":true,"dependencies":{"next":"15"}}' }));
+  assert.equal(report.detected.site, true);
+  assert.deepEqual(report.warnings, []);
+});
+
+test('Hugo, Jekyll and Metalsmith sites count as websites', () => {
+  assert.equal(scan(fixture({ 'hugo.toml': 'baseURL = "https://x.eu"\n' })).detected.site, true);
+  assert.equal(scan(fixture({ '_config.yml': 'title: x\n' })).detected.site, true);
+  assert.equal(scan(fixture({ 'package.json': { name: 's', private: true, devDependencies: { metalsmith: '2' } } })).detected.site, true);
+});
+
+test('the index.html of a Tauri or Electron app does not make it a website', () => {
+  const report = scan(fixture({
+    'package.json': { name: 'app', private: true, dependencies: { '@tauri-apps/api': '2' }, devDependencies: { vite: '7' } },
+    'index.html': '<!doctype html><div id="root"></div>',
+  }));
+  assert.equal(report.detected.site, false);
+  assert.equal(report.detected.product, true);
+});
+
+test('SPDX-License-Identifier headers in a workflow are not an SBOM', () => {
+  const report = scan(fixture({
+    'package.json': { name: 'lib', main: 'index.js' },
+    '.github/workflows/lint.yml': '# SPDX-License-Identifier: MIT\non: push\n',
+  }));
+  assert.equal(result(report, 'CRA-SBOM').status, 'fail');
+});
+
+test('code samples stored in a docs file are not an AI feature', () => {
+  const report = scan(fixture({
+    'package.json': { name: 'docs', private: true, dependencies: { next: '15' } },
+    'lib/code-examples.ts': "export const ex = `import OpenAI from 'openai';\\nawait new OpenAI().images.generate({})`;\n",
+  }));
+  assert.equal(report.laws.find((l) => l.law === 'ai').skipped, true);
+});
+
+test('SARIF paths are relative to the working directory when a subfolder is scanned', () => {
+  const dir = fixture({ 'apps/web/package.json': { name: 'web', private: true, dependencies: { next: '15', '@ai-sdk/react': '2' } }, 'apps/web/app/page.tsx': "import { useChat } from '@ai-sdk/react';\nuseChat();\n" });
+  const out = spawnSync(process.execPath, [BIN, 'apps/web', '--format', 'sarif', '--fail-on', 'never'], { cwd: dir, encoding: 'utf8' }).stdout;
+  const uris = JSON.parse(out).runs[0].results.map((r) => r.locations[0].physicalLocation.artifactLocation.uri);
+  assert.ok(uris.includes('apps/web/app/page.tsx'), uris.join(', '));
+});
+
+test('react-router inside a Tauri app does not make it a website', () => {
+  const report = scan(fixture({ 'package.json': { name: 'app', private: true, dependencies: { '@tauri-apps/api': '2', 'react-router': '7' } } }));
+  assert.equal(report.detected.site, false);
+});

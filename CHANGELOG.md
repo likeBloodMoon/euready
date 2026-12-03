@@ -19,6 +19,8 @@ First release.
   never builds the project.
 - Output as text, JSON, SARIF 2.1.0 or Markdown; `--summary` for GitHub job summaries. The
   text report wraps to the terminal width and shows paths relative to where you run it.
-- A GitHub Action that writes the job summary and uploads SARIF to code scanning.
+- A GitHub Action that writes the job summary and uploads SARIF to code scanning. It installs
+  Node only when the runner lacks Node 22, and a failed SARIF upload (a private repository
+  without GitHub Advanced Security) is a warning, not a failed job.
 - An agent skill with references for each law, fix templates and the scope questions to ask.
 - A Claude Code plugin marketplace entry.

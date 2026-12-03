@@ -37,8 +37,9 @@ Every check, what triggers it, and how to silence a false positive is in
 
 euready decides scope from the repository, and tells you what it decided:
 
-- A project with Next.js, Astro, Nuxt, SvelteKit or another site framework, or an
-  `index.html`, is a website. The EAA checks run. Microenterprises and B2B-only services are
+- A project with Next.js, Astro, Nuxt, SvelteKit or another site framework, a static site
+  generator (Eleventy, Hugo, Jekyll, Metalsmith and others), or an `index.html`, is a
+  website. The `index.html` of an Electron or Tauri app does not count. The EAA checks run. Microenterprises and B2B-only services are
   outside the EAA. euready cannot see either, so the report says so.
 - A package that is not `private` and has `bin`, `main` or `exports`, or an Electron, Tauri,
   React Native or Capacitor app, is software you distribute. The CRA checks run. A website on

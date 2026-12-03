@@ -78,4 +78,4 @@ Do not hand-write C2PA signing code from memory. Read the library's current READ
 - Commission FAQ on Article 50: https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act
 - Code of Practice on transparency of AI-generated content (final, 10 June 2026): https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content
 - IPTC guidance on digital source type: https://iptc.org/news/iptc-publishes-metadata-guidance-for-ai-generated-synthetic-media/
-- C2PA Node.js library: https://opensource.contentauthenticity.org/docs/node-landing
+- C2PA Node.js library: https://github.com/contentauth/c2pa-node

@@ -1,5 +1,5 @@
 // @ts-check
-import { relative } from 'node:path';
+import { relative, join, sep } from 'node:path';
 import { RULES, LAWS } from './rules.js';
 /** @typedef {import('./scan.js').Report} Report */
 /** @typedef {import('./scan.js').Result} Result */
@@ -148,8 +148,10 @@ export function toSarif(report, version) {
         message: { text: f.message },
         locations: [{
           physicalLocation: {
-            // Code scanning needs a location; a missing file is reported against the manifest.
-            artifactLocation: { uri: f.file ?? 'package.json' },
+            // Code scanning needs a location, relative to the repository root (the working
+            // directory in CI) even when only a subfolder was scanned. A missing file is
+            // reported against the manifest.
+            artifactLocation: { uri: relative(process.cwd(), join(report.root, f.file ?? 'package.json')).split(sep).join('/') },
             ...(f.line ? { region: { startLine: f.line } } : {}),
           },
         }],

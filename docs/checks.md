@@ -11,7 +11,11 @@ checks do not count either way.
 
 ## European Accessibility Act
 
-Runs when euready takes the project for a website.
+Runs when euready takes the project for a website: a site framework (Next.js, Astro, Nuxt,
+SvelteKit, Remix, Gatsby, Docusaurus, VitePress and others), a static site generator
+(Eleventy, Hugo, Jekyll, Metalsmith, Hexo, VuePress), or an `index.html` in the root,
+`public/` or `src/`. In an Electron, Tauri, React Native or Capacitor app, an `index.html` or
+`react-router` is the app's own UI, so it does not count.
 
 ### EAA-WCAG
 
@@ -61,8 +65,9 @@ life or an end of support.
 ### CRA-SBOM
 
 Passes when the repository has an SBOM file (`sbom.json`, `bom.json`, `*.cdx.json`,
-`*.spdx.json` and similar), or a workflow in `.github/workflows/` mentions CycloneDX, SPDX,
-syft or `npm sbom`.
+`*.spdx.json` and similar), or a workflow in `.github/workflows/` runs CycloneDX, syft,
+`npm sbom` or an SPDX export. `SPDX-License-Identifier` headers are license tags and do not
+count.
 
 ### CRA-UPDATES
 
@@ -79,7 +84,8 @@ Runs when a source file imports an AI SDK: `openai`, `@anthropic-ai/sdk`, `ai`,
 `@nlux/react`). Code that calls an AI API over HTTP counts too: OpenAI, Anthropic, Replicate,
 Google Gemini, Mistral, Groq, Together, fal, ElevenLabs, OpenRouter, Cohere, DeepSeek, xAI,
 Perplexity, Stability, Black Forest Labs, Ideogram and Hugging Face. Tests, fixtures, examples,
-repository docs and code blocks in Markdown are ignored.
+repository docs, code blocks in Markdown, and code samples kept for a docs page (files or
+folders named like `code-examples.ts`, `snippets/` or `samples/`) are ignored.
 
 ### AI-DISCLOSE
 

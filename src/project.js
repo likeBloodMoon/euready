@@ -12,7 +12,10 @@ const MAX_FILES = 100_000;
 const SITE_DEPS = [
   'next', 'astro', 'nuxt', 'gatsby', '@sveltejs/kit', '@remix-run/react', 'react-router',
   '@11ty/eleventy', 'vitepress', '@docusaurus/core', '@solidjs/start', '@builder.io/qwik-city',
+  'metalsmith', 'hexo', 'vuepress', '@vuepress/core', 'gridsome',
 ];
+// Static site generators that need no package.json: Hugo and Jekyll.
+const SITE_FILES = /^(?:hugo\.(?:toml|ya?ml|json)|_config\.ya?ml)$/;
 // Software people install and run themselves, which the CRA covers even when it isn't on npm.
 const APP_DEPS = ['electron', '@tauri-apps/api', 'react-native', 'expo', '@capacitor/core'];
 
@@ -86,7 +89,8 @@ export function loadProject(root, options = {}) {
       try {
         const buf = readFileSync(join(root, path));
         // Large or binary files are not source we can reason about.
-        if (buf.length <= MAX_FILE_BYTES && !buf.subarray(0, 8000).includes(0)) text = buf.toString('utf8');
+        // Strip a byte-order mark: Windows editors add one, and JSON.parse rejects it.
+        if (buf.length <= MAX_FILE_BYTES && !buf.subarray(0, 8000).includes(0)) text = buf.toString('utf8').replace(/^\uFEFF/, '');
       } catch {}
       cache.set(path, text);
     }
@@ -122,14 +126,18 @@ export function loadProject(root, options = {}) {
   const publishable = (m) => m.private !== true && !!m.name && !!(m.bin || m.main || m.exports || m.module);
 
   // A published library keeps frameworks in devDependencies to test against; that does not make it a site.
+  // An index.html alone is the UI of an Electron or Tauri app as often as it is a website.
+  const isApp = APP_DEPS.some((d) => deps.has(d)) || files.some((f) => /^src-tauri\/tauri\.conf\.json5?$/.test(f));
   const isSite =
-    manifests.some((m) => SITE_DEPS.some((d) => d in { ...m.dependencies, ...(publishable(m) ? {} : m.devDependencies) })) ||
-    files.some((f) => /^(?:index|public\/index|src\/index)\.html$/.test(f));
+    // react-router inside a desktop or mobile app is in-app navigation, not a website.
+    manifests.some((m) => SITE_DEPS.some((d) => !(isApp && d === 'react-router') && d in { ...m.dependencies, ...(publishable(m) ? {} : m.devDependencies) })) ||
+    files.some((f) => SITE_FILES.test(f)) ||
+    (!isApp && files.some((f) => /^(?:index|public\/index|src\/index)\.html$/.test(f)));
 
   const isProduct =
     options.cra === 'product' ? true
     : options.cra === 'site' ? false
-    : manifests.some((m) => publishable(m) || APP_DEPS.some((d) => d in { ...m.dependencies, ...m.devDependencies }));
+    : isApp || manifests.some(publishable);
 
   return { root, pkg, deps, files, read, isSite, isProduct, truncated: files.length >= MAX_FILES, warnings };
 }
@@ -137,14 +145,16 @@ export function loadProject(root, options = {}) {
 const SOURCE_EXT = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|html?|mdx?)$/;
 
 /**
- * Source files with their text. Tests, fixtures and examples are left out: a test that mocks an
- * AI call is not a product feature.
+ * Source files with their text. Tests, fixtures, examples and code samples are left out: a test
+ * that mocks an AI call is not a product feature.
  * @param {Project} project
  * @returns {SourceFile[]}
  */
 export function sourceFiles(project) {
   return project.files
     .filter((f) => SOURCE_EXT.test(f) && !/(?:^|\/)(?:__tests__|__mocks__|tests?|fixtures|e2e|examples?)\//.test(f) && !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f))
+    // Code samples shown on a docs page (code-examples.ts, snippets/) are text, not features.
+    .filter((f) => !/(?:^|\/|-|_)(?:examples?|snippets?|samples?)(?:\/|\.|-|_)/i.test(f))
     // Repository docs (README, CHANGELOG, docs/) describe the project; they are not what its users see.
     .filter((f) => !/^(?:[^/]+|docs\/.+)\.mdx?$/i.test(f))
     .map((path) => ({ path, text: project.read(path) ?? '' }))
