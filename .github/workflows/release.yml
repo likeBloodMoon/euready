@@ -40,9 +40,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+      # The first version of a package is published by hand (npm only allows trusted
+      # publishing for a package that exists), so a tag for that version skips npm.
+      - name: Check whether this version is already on npm
+        id: npm
+        run: |
+          if npm view "euready@$(node -p "require('./package.json').version")" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # npm 11.5.1 or later has trusted publishing and `npm stage`.
-      - run: npm install --global npm@11
+      - if: steps.npm.outputs.published != 'true'
+        run: npm install --global npm@11
 
       # Staged, not published: the version goes live when a maintainer approves it on
       # npmjs.com with 2FA, so a compromised workflow can upload but cannot release.
-      - run: npm stage publish
+      - if: steps.npm.outputs.published != 'true'
+        run: npm stage publish
