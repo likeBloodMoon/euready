@@ -44,7 +44,7 @@
     "start": "node bin/euready.js"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.6.11",
     "typescript": "^5.7.0"
   },
   "publishConfig": {
