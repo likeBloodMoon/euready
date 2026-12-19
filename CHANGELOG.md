@@ -16,7 +16,9 @@ First release.
 - Warnings in every report when something could not be scanned: an invalid package.json, an
   unreadable folder, or a repository past 100,000 files.
 - WCAG 2.2 AA through eaa-kit when it is installed, or through npx with `--a11y`. euready
-  never builds the project.
+  never builds the project. Pages eaa-kit could not audit are reported as not checked, never
+  as a pass, and when eaa-kit audits nothing the finding gives its reason and the command it
+  suggests (usually the project's build).
 - Output as text, JSON, SARIF 2.1.0 or Markdown; `--summary` for GitHub job summaries. The
   text report wraps to the terminal width and shows paths relative to where you run it.
 - A GitHub Action that writes the job summary and uploads SARIF to code scanning. It installs

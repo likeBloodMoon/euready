@@ -64,8 +64,7 @@ function runEaaKit(root, useNpx) {
   try {
     report = JSON.parse(run.stdout);
   } catch {
-    const why = (run.stderr || run.error?.message || 'no output').trim().split('\n')[0];
-    return [{ id: 'EAA-WCAG', status: 'skip', message: `eaa-kit did not audit anything: ${why} Build the site first.` }];
+    return [{ id: 'EAA-WCAG', status: 'skip', message: `eaa-kit did not audit anything: ${notAudited(run)}` }];
   }
 
   const dir = report.target?.directory ?? '';
@@ -80,16 +79,49 @@ function runEaaKit(root, useNpx) {
     }
   }
   const pages = report.summary?.pages ?? 0;
-  if (!rules.size) {
-    return [{ id: 'EAA-WCAG', status: 'pass', message: `eaa-kit audited ${pages} page(s) and found no violations. Automated checks catch a minority of barriers; the rest needs a manual review (eaa-kit checklist).` }];
+  // A page eaa-kit could not audit has no verdict, and a run with one exits 2
+  // whatever the other pages said. eaa-kit 0.12 says so in summary.outcome;
+  // older reports leave it to be worked out from the pages.
+  const errored = (report.pages ?? []).filter((/** @type {any} */ p) => p.error);
+  const unaudited = report.summary?.pagesNotAudited ?? errored.length;
+  const outcome = report.summary?.outcome ?? (unaudited > 0 ? 'errored' : undefined);
+  /** @type {Result[]} */
+  const results = [];
+  if (outcome === 'errored' || unaudited > 0) {
+    const why = errored[0]?.error ? ` (${errored[0].path}: ${errored[0].error})` : '';
+    results.push({ id: 'EAA-WCAG', status: 'skip', message: `eaa-kit could not audit ${unaudited} of ${pages} page(s)${why}, so WCAG was not checked there.` });
   }
-  return [...rules].map(([ruleId, r]) => ({
+  if (!rules.size) {
+    if (results.length) return results;
+    // Directory audits reach every page; a crawl can stop short, and saying
+    // "no violations" without that would claim pages nobody looked at.
+    const partial = report.completeness?.complete === false ? ' Not every page of the site was reached.' : '';
+    return [{ id: 'EAA-WCAG', status: 'pass', message: `eaa-kit audited ${pages} page(s) and found no violations.${partial} Automated checks catch a minority of barriers; the rest needs a manual review (eaa-kit checklist).` }];
+  }
+  return [...results, ...[...rules].map(([ruleId, r]) => ({
     id: 'EAA-WCAG',
     status: /** @type {const} */ ('fail'),
-    severity: r.impact === 'critical' || r.impact === 'serious' ? 'error' : 'warning',
+    severity: /** @type {'error' | 'warning'} */ (r.impact === 'critical' || r.impact === 'serious' ? 'error' : 'warning'),
     message: `${ruleId} (${r.impact}): ${report.rules?.[ruleId]?.help ?? ruleId}. ${r.nodes} element(s) on ${r.pages.length} of ${pages} page(s).`,
     file: relative(root, resolve(root, dir, r.pages[0])).split(sep).join('/'),
-  }));
+  }))];
+}
+
+/**
+ * Why eaa-kit wrote no report, from what it said on stderr: its first warning or
+ * error, and the command it suggests next (the `→` lines), so the reader gets
+ * the build command eaa-kit found rather than a guess at it.
+ * @param {import('node:child_process').SpawnSyncReturns<string>} run
+ */
+function notAudited(run) {
+  // eslint-disable-next-line no-control-regex
+  const lines = (run.stderr ?? '').replace(/\x1b\[[0-9;]*m/g, '').split('\n');
+  const said = lines.find((l) => /^(warning|error) /.test(l))?.replace(/^(warning|error) /, '').trim()
+    ?? lines.find((l) => l.trim())?.trim()
+    ?? run.error?.message
+    ?? 'no output.';
+  const next = lines.map((l) => /^\s*→\s+(.+?)(?:\s{2,}.*)?$/.exec(l)?.[1]).filter(Boolean);
+  return next.length ? `${said} Next: ${next.join(' or ')}` : `${said} Build the site first.`;
 }
 
 /** @param {string} root */

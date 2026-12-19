@@ -143,6 +143,46 @@ test('eaa-kit results become EAA-WCAG findings, one per rule', () => {
   assert.equal(wcag[1].severity, 'warning');
 });
 
+/** A site whose local eaa-kit prints `stdout` and `stderr` and exits with `code`. */
+function withEaaKit(stdout, stderr, code) {
+  return fixture({
+    'package.json': { name: 's', private: true, dependencies: { astro: '5' } },
+    'node_modules/eaa-kit/package.json': { name: 'eaa-kit', bin: { 'eaa-kit': 'cli.js' } },
+    'node_modules/eaa-kit/cli.js': `process.stdout.write(${JSON.stringify(stdout)}); process.stderr.write(${JSON.stringify(stderr)}); process.exitCode = ${code};\n`,
+  });
+}
+
+test('pages eaa-kit could not audit are never reported as a pass', () => {
+  // Exit 2 with a report: one page audited clean, one that errored. The clean
+  // page does not make the run a pass.
+  const eaaReport = {
+    target: { directory: 'dist' },
+    summary: { outcome: 'errored', pages: 2, pagesNotAudited: 1 },
+    rules: {},
+    pages: [
+      { path: 'index.html', violations: [], error: null },
+      { path: 'big.html', violations: [], error: 'axe-core timed out after 30000ms' },
+    ],
+  };
+  const wcag = scan(withEaaKit(JSON.stringify(eaaReport), '', 2)).results.filter((r) => r.id === 'EAA-WCAG');
+  assert.equal(wcag.length, 1);
+  assert.equal(wcag[0].status, 'skip');
+  assert.match(wcag[0].message, /could not audit 1 of 2 page\(s\) \(big\.html: axe-core timed out/);
+
+  // A report from eaa-kit 0.11 has no summary.outcome; the errored page still counts.
+  delete eaaReport.summary.outcome;
+  delete eaaReport.summary.pagesNotAudited;
+  const old = scan(withEaaKit(JSON.stringify(eaaReport), '', 2)).results.filter((r) => r.id === 'EAA-WCAG');
+  assert.deepEqual(old.map((r) => r.status), ['skip']);
+});
+
+test('when eaa-kit audits nothing, its reason and next command are passed on', () => {
+  const stderr = 'warning Found no built HTML to audit. This is an Astro project.\n  It writes to dist/.\n  → pnpm run build  build the site, then audit again; this run was told not to build\n';
+  const [wcag] = scan(withEaaKit('', stderr, 2)).results.filter((r) => r.id === 'EAA-WCAG');
+  assert.equal(wcag.status, 'skip');
+  assert.equal(wcag.message, 'eaa-kit did not audit anything: Found no built HTML to audit. This is an Astro project. Next: pnpm run build');
+});
+
 test('SARIF has a rule for every finding and a location for each result', () => {
   const report = scan(fixture(nextApp()));
   const sarif = JSON.parse(toSarif(report, '0.0.0'));
