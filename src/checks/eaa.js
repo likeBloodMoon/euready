@@ -39,6 +39,9 @@ export function checkEaa(project, options) {
   return results;
 }
 
+/** axe-core impacts, mildest first. */
+const IMPACTS = ['minor', 'moderate', 'serious', 'critical'];
+
 /**
  * Runs eaa-kit on the built site and turns its JSON report into results. Never builds the
  * project: running someone's build is a decision for them, not for a scanner.
@@ -54,7 +57,8 @@ function runEaaKit(root, useNpx) {
   if (local) {
     run = spawnSync(process.execPath, [local, ...args], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: 10 * 60_000 });
   } else if (useNpx) {
-    run = spawnSync('npx', ['--yes', 'eaa-kit@^0.11', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: 10 * 60_000, shell: process.platform === 'win32' });
+    // Newest 0.x. The Windows shell would mangle ^, > and || in a longer range.
+    run = spawnSync('npx', ['--yes', 'eaa-kit@0', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: 10 * 60_000, shell: process.platform === 'win32' });
   } else {
     return [{ id: 'EAA-WCAG', status: 'skip', message: 'eaa-kit is not installed here, so WCAG was not audited. Add it (npm i -D eaa-kit) or run with --a11y.' }];
   }
@@ -64,8 +68,7 @@ function runEaaKit(root, useNpx) {
   try {
     report = JSON.parse(run.stdout);
   } catch {
-    const why = (run.stderr || run.error?.message || 'no output').trim().split('\n')[0];
-    return [{ id: 'EAA-WCAG', status: 'skip', message: `eaa-kit did not audit anything: ${why} Build the site first.` }];
+    return [{ id: 'EAA-WCAG', status: 'skip', message: `eaa-kit did not audit anything: ${notAudited(run)}` }];
   }
 
   const dir = report.target?.directory ?? '';
@@ -74,22 +77,58 @@ function runEaaKit(root, useNpx) {
   for (const page of report.pages ?? []) {
     for (const v of page.violations ?? []) {
       const r = rules.get(v.ruleId) ?? { impact: v.impact, nodes: 0, pages: /** @type {string[]} */ ([]) };
+      // The same rule can differ in impact between pages; report the worst.
+      if (IMPACTS.indexOf(v.impact) > IMPACTS.indexOf(r.impact)) r.impact = v.impact;
       r.nodes += v.nodes?.length ?? 1;
       r.pages.push(page.path);
       rules.set(v.ruleId, r);
     }
   }
   const pages = report.summary?.pages ?? 0;
-  if (!rules.size) {
-    return [{ id: 'EAA-WCAG', status: 'pass', message: `eaa-kit audited ${pages} page(s) and found no violations. Automated checks catch a minority of barriers; the rest needs a manual review (eaa-kit checklist).` }];
+  // A page eaa-kit could not audit has no verdict, and a run with one exits 2
+  // whatever the other pages said. eaa-kit 0.12 says so in summary.outcome;
+  // older reports leave it to be worked out from the pages.
+  const errored = (report.pages ?? []).filter((/** @type {any} */ p) => p.error);
+  const unaudited = report.summary?.pagesNotAudited ?? errored.length;
+  const outcome = report.summary?.outcome ?? (unaudited > 0 ? 'errored' : undefined);
+  /** @type {Result[]} */
+  const results = [];
+  if (outcome === 'errored' || unaudited > 0) {
+    const why = errored[0]?.error ? ` (${errored[0].path}: ${errored[0].error})` : '';
+    results.push({ id: 'EAA-WCAG', status: 'skip', message: `eaa-kit could not audit ${unaudited} of ${pages} page(s)${why}, so WCAG was not checked there.` });
   }
-  return [...rules].map(([ruleId, r]) => ({
+  if (!rules.size) {
+    if (results.length) return results;
+    if (!pages) return [{ id: 'EAA-WCAG', status: 'skip', message: 'eaa-kit found no pages to audit, so WCAG was not checked. Build the site first.' }];
+    // Directory audits reach every page; a crawl can stop short, and saying
+    // "no violations" without that would claim pages nobody looked at.
+    const partial = report.completeness?.complete === false ? ' Not every page of the site was reached.' : '';
+    return [{ id: 'EAA-WCAG', status: 'pass', message: `eaa-kit audited ${pages} page(s) and found no violations.${partial} Automated checks catch a minority of barriers; the rest needs a manual review (eaa-kit checklist).` }];
+  }
+  return [...results, ...[...rules].map(([ruleId, r]) => ({
     id: 'EAA-WCAG',
     status: /** @type {const} */ ('fail'),
-    severity: r.impact === 'critical' || r.impact === 'serious' ? 'error' : 'warning',
+    severity: /** @type {'error' | 'warning'} */ (r.impact === 'critical' || r.impact === 'serious' ? 'error' : 'warning'),
     message: `${ruleId} (${r.impact}): ${report.rules?.[ruleId]?.help ?? ruleId}. ${r.nodes} element(s) on ${r.pages.length} of ${pages} page(s).`,
     file: relative(root, resolve(root, dir, r.pages[0])).split(sep).join('/'),
-  }));
+  }))];
+}
+
+/**
+ * Why eaa-kit wrote no report, from what it said on stderr: its first warning or
+ * error, and the command it suggests next (the `→` lines), so the reader gets
+ * the build command eaa-kit found rather than a guess at it.
+ * @param {import('node:child_process').SpawnSyncReturns<string>} run
+ */
+function notAudited(run) {
+  // eslint-disable-next-line no-control-regex
+  const lines = (run.stderr ?? '').replace(/\x1b\[[0-9;]*m/g, '').split('\n');
+  const said = lines.find((l) => /^(warning|error) /.test(l))?.replace(/^(warning|error) /, '').trim()
+    ?? lines.find((l) => l.trim())?.trim()
+    ?? run.error?.message
+    ?? 'no output.';
+  const next = lines.map((l) => /^\s*→\s+(.+?)(?:\s{2,}.*)?$/.exec(l)?.[1]).filter(Boolean);
+  return next.length ? `${said} Next: ${next.join(' or ')}` : `${said} Build the site first.`;
 }
 
 /** @param {string} root */
