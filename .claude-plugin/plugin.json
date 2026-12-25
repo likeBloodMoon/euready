@@ -1,6 +1,6 @@
 {
   "name": "euready",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Checks your project against the European Accessibility Act, the Cyber Resilience Act and AI Act Art. 50, then fixes what it can. Readiness checks, not legal advice.",
   "author": {
     "name": "likeBloodMoon",

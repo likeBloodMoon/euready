@@ -1,6 +1,6 @@
 {
   "name": "euready",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Checks a web repo against the European Accessibility Act, the Cyber Resilience Act and AI Act Art. 50, from the command line, CI or your coding agent. Readiness checks, not legal advice.",
   "type": "module",
   "license": "MIT",

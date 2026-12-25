@@ -3,6 +3,12 @@
 All notable changes, newest first. The project follows semantic versioning; while it is 0.x,
 a minor release can change rule ids, the JSON report or Action inputs, and the entry says so.
 
+## 0.1.1 (2026-12-26)
+
+No changes to the checks. The first version published from GitHub Actions through npm trusted
+publishing, so the package carries a provenance statement linking it to the commit it was
+built from.
+
 ## 0.1.0 (2026-12-26)
 
 First release.
