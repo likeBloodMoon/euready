@@ -1,11 +1,11 @@
 name: Release
 
-# Runs when a v* tag is pushed:
+# Runs when a version tag is pushed (not v0, the moving tag the Action example uses):
 #   npm version 0.1.0 --no-git-tag-version   (already done in package.json)
 #   git tag v0.1.0 && git push origin v0.1.0
 on:
   push:
-    tags: ['v*']
+    tags: ['v*.*.*']
 
 permissions:
   contents: read
